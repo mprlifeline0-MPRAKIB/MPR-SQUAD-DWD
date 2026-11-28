@@ -278,7 +278,7 @@ private fun DutyScreen(onBack: () -> Unit) {
     val minutes = totalMinutes % 60
     val todayDate = LocalDate.now()
     fun epoch(date: LocalDate) = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    fun minutesBetween(startDate: LocalDate, endDate: LocalDate) = entries.filter { it.dutyType == "DUTY" && it.workDate in epoch(startDate)..epoch(endDate.plusDays(1).minusDays(1)) }.sumOf { it.durationMinutes }
+    fun minutesBetween(startDate: LocalDate, endDate: LocalDate) = entries.filter { it.dutyType == "DUTY" && it.workDate in epoch(startDate)..(epoch(endDate.plusDays(1)) - 1L) }.sumOf { it.durationMinutes }
     val weekMinutes = minutesBetween(todayDate.minusDays((todayDate.dayOfWeek.value - 1).toLong()), todayDate)
     val monthMinutes = minutesBetween(todayDate.withDayOfMonth(1), todayDate)
     val dayOffCount = entries.count { it.dutyType == "DAY_OFF" }
