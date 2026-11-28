@@ -31,9 +31,9 @@ internal fun WorkOverviewScreen(title: String, locationMode: Boolean, onBack: ()
     var selectedLocation by remember { mutableStateOf("") }
     val from = remember(fromText) { runCatching { LocalDate.parse(fromText).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrDefault(0L) }
     val to = remember(toText) { runCatching { LocalDate.parse(toText).plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()-1 }.getOrDefault(Long.MAX_VALUE) }
-    val rows by (if (locationMode && selectedLocation.isNotBlank()) dao.observeLocation(selectedLocation) else dao.observeDashboard(from,to)).collectAsState(initial = emptyList())
-    val filtered = rows.filter { it.recordDate in from..to }
-    val places = rows.map { it.location }.distinct().sorted()
+    val allRows by dao.observeDashboard(from,to).collectAsState(initial = emptyList())
+    val filtered = allRows.filter { it.recordDate in from..to && (!locationMode || selectedLocation.isBlank() || it.location == selectedLocation) }
+    val places = allRows.map { it.location }.distinct().sorted()
     val total = filtered.sumOf { it.amount + it.outboundFare + it.returnFare + it.mealDay + it.mealNight }
     val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri != null) runCatching {
