@@ -1,6 +1,6 @@
 package com.mprsquad.dwd
 
-import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -22,6 +22,7 @@ import java.io.FileOutputStream
 internal fun BackupRestoreScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var status by remember { mutableStateOf("ব্যাকআপে এই ফোনের সব হিসাব, ব্যক্তিগত লেনদেনসহ থাকবে। ফাইলটি নিরাপদে রাখুন।") }
+    var pendingRestore by remember { mutableStateOf<Uri?>(null) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) runCatching {
             val db = DwdDatabase.get(context)
@@ -34,7 +35,10 @@ internal fun BackupRestoreScreen(onBack: () -> Unit) {
         }.onFailure { status = "ব্যাকআপ ব্যর্থ: ${it.message}" }
     }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching {
+        pendingRestore = uri
+    }
+    fun performRestore(uri: Uri) {
+        runCatching {
             val temp = File(context.cacheDir, "restore_candidate.db")
             context.contentResolver.openInputStream(uri)?.use { input -> FileOutputStream(temp).use { input.copyTo(it) } }
                 ?: error("ফাইল পড়া যায়নি")
@@ -46,6 +50,7 @@ internal fun BackupRestoreScreen(onBack: () -> Unit) {
             temp.copyTo(target, overwrite = true)
             File(context.getDatabasePath("mpr_squad_dwd.db-wal").path).delete()
             File(context.getDatabasePath("mpr_squad_dwd.db-shm").path).delete()
+            temp.delete()
             status = "রিস্টোর করা হয়েছে। অ্যাপটি বন্ধ করে আবার খুলুন।"
         }.onFailure { status = "রিস্টোর ব্যর্থ: ${it.message}" }
     }
@@ -66,5 +71,14 @@ internal fun BackupRestoreScreen(onBack: () -> Unit) {
         Button(onClick={import.launch(arrayOf("*/*"))}) { Text("ব্যাকআপ ফাইল নির্বাচন করুন") }
         Spacer(Modifier.height(18.dp))
         Text(status,color=Color.Yellow)
+    }
+    if (pendingRestore != null) {
+        AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Text("বর্তমান ডেটা প্রতিস্থাপন করবেন?") },
+            text = { Text("নির্বাচিত ব্যাকআপ দিয়ে এই ফোনের সব বর্তমান হিসাব, ব্যক্তিগত লেনদেনসহ প্রতিস্থাপিত হবে। আগে বর্তমান ডেটার ব্যাকআপ নিয়েছেন কি না নিশ্চিত করুন।") },
+            confirmButton = { TextButton(onClick = { pendingRestore?.let { performRestore(it) }; pendingRestore = null }) { Text("রিস্টোর নিশ্চিত করুন") } },
+            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("বাতিল") } }
+        )
     }
 }
