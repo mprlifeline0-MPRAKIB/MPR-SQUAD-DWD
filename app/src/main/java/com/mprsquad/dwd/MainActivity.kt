@@ -121,7 +121,7 @@ private fun DwdApp(onExit: () -> Unit) {
                                     Text("Daily Work Details", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                     Text("unmatched in every spot", color = Color(0xFFFFD98A), fontSize = 12.sp)
                                     Spacer(Modifier.height(8.dp))
-                                    Text("MP RAKIB  •  Founder & Lead Developer", color = Color.White, fontSize = 11.sp)
+                                    Text("MD RAKIBUL ISLAM RAKIB  •  Founder & Lead Developer", color = Color.White, fontSize = 10.sp)
                                 }
                             }
                         }
@@ -404,8 +404,9 @@ private fun AboutInfo(onBack: () -> Unit) {
                     Text("DWD", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
                 }
                 Spacer(Modifier.height(16.dp))
-                Text("MP RAKIB", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                Text("Founder & Lead Developer", color = Color(0xFFBBD2E2), fontSize = 14.sp)
+                Text("MD RAKIBUL ISLAM RAKIB", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                Text("Strange story teller", color = Color(0xFFFFD98A), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("Founder & Lead Developer : MPR SQUAD™", color = Color(0xFFBBD2E2), fontSize = 13.sp)
                 Spacer(Modifier.height(22.dp))
                 Text("DWD", color = Cyan, fontSize = 58.sp, fontWeight = FontWeight.Black)
                 Text("Daily Work Details", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -427,7 +428,7 @@ private fun AboutInfo(onBack: () -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         Text(
-            "ডেভেলপার পরিচিতি ও যোগাযোগের তথ্য",
+            "Developer Profile • ডেভেলপার পরিচিতি ও যোগাযোগের তথ্য",
             color = Color(0xFF9BB6C8),
             fontSize = 11.sp
         )
