@@ -28,6 +28,8 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
     val rows by dao.observeWorkRecords(type).collectAsState(initial = emptyList())
     val isBill = type == "BILL"
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
+    var filterFrom by remember { mutableStateOf(LocalDate.now().withDayOfMonth(1).toString()) }
+    var filterTo by remember { mutableStateOf(LocalDate.now().toString()) }
     var place by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("0") }
@@ -45,6 +47,8 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
     var editing by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf("") }
 
+    val filteredRows = remember(rows, filterFrom, filterTo) { val start = runCatching { LocalDate.parse(filterFrom).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrDefault(Long.MIN_VALUE); val end = runCatching { LocalDate.parse(filterTo).plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() - 1L }.getOrDefault(Long.MAX_VALUE); rows.filter { it.recordDate in start..end } }
+    val periodTotal = filteredRows.sumOf { it.amount + it.outboundFare + it.returnFare + it.mealDay + it.mealNight }
     fun clearForm() {
         date = LocalDate.now().toString(); place = ""; name = ""; amount = "0"; details = ""
         outboundMode = ""; outboundFare = "0"; returnMode = ""; returnFare = "0"
@@ -59,6 +63,7 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
             Text(title, color = Color.White, fontSize = 21.sp)
         }
         Text("মোট এন্ট্রি: ${rows.size}", color = Color.Cyan)
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF124A68))) { Column(Modifier.padding(12.dp)) { Text("তারিখভিত্তিক হিসাব", color = Color.White); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { OutlinedTextField(filterFrom, { filterFrom = it }, label = { Text("শুরু YYYY-MM-DD") }, modifier = Modifier.weight(1f), singleLine = true); OutlinedTextField(filterTo, { filterTo = it }, label = { Text("শেষ YYYY-MM-DD") }, modifier = Modifier.weight(1f), singleLine = true) }; Text("নির্বাচিত সময়ের এন্ট্রি: ${filteredRows.size}", color = Color.White); Text("মোট: ৳${"%.2f".format(periodTotal)}", color = Color.Cyan, fontSize = 22.sp); TextButton(onClick = { filterFrom = LocalDate.now().withDayOfMonth(1).toString(); filterTo = LocalDate.now().toString() }) { Text("এই মাস") } } }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
             item {
                 OutlinedTextField(date, { date = it }, label = { Text("তারিখ YYYY-MM-DD") }, modifier = Modifier.fillMaxWidth())
@@ -111,7 +116,7 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
                 }
                 HorizontalDivider(Modifier.padding(vertical = 10.dp))
             }
-            items(rows, key = { it.id }) { row ->
+            items(filteredRows, key = { it.id }) { row ->
                 Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Column(Modifier.padding(10.dp)) {
                         Text("${LocalDate.ofInstant(Instant.ofEpochMilli(row.recordDate), ZoneId.systemDefault())} • ${row.location}")
