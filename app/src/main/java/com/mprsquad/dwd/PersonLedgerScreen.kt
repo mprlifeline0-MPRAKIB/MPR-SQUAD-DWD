@@ -31,6 +31,8 @@ internal fun PersonLedgerScreen(onBack: () -> Unit) {
  var personName by remember { mutableStateOf("") }
  var code by remember { mutableStateOf("") }
  var amount by remember { mutableStateOf("") }
+ var transactionDate by remember { mutableStateOf(LocalDate.now().toString()) }
+ var editingTransaction by remember { mutableStateOf<Long?>(null) }
  var description by remember { mutableStateOf("") }
  var comments by remember { mutableStateOf("") }
  var received by remember { mutableStateOf(false) }
@@ -61,6 +63,7 @@ internal fun PersonLedgerScreen(onBack: () -> Unit) {
   } else {
    val person = people.firstOrNull { it.id == selected }
    Text(person?.displayName ?: "ব্যক্তি", color = Color.Cyan, fontSize = 19.sp)
+   OutlinedTextField(transactionDate, { transactionDate = it }, label = { Text("তারিখ YYYY-MM-DD") }, modifier = Modifier.fillMaxWidth())
    OutlinedTextField(amount, { amount = it }, label = { Text("টাকার পরিমাণ") }, modifier = Modifier.fillMaxWidth())
    OutlinedTextField(description, { description = it }, label = { Text("লেনদেনের বিবরণ") }, modifier = Modifier.fillMaxWidth())
    OutlinedTextField(comments, { comments = it }, label = { Text("মন্তব্য") }, modifier = Modifier.fillMaxWidth())
@@ -68,20 +71,28 @@ internal fun PersonLedgerScreen(onBack: () -> Unit) {
    Button(onClick = {
     val value = amount.toDoubleOrNull()
     if (value == null || value < 0) error = "সঠিক টাকার পরিমাণ দিন" else scope.launch {
-     dao.savePersonTransaction(PersonTransactionEntity(personId = selected!!, transactionDate = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), amount = value, description = description, received = received, comments = comments))
-     amount = ""; description = ""; comments = ""; received = false; error = ""
+     val millis = runCatching { LocalDate.parse(transactionDate).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrElse { error = "সঠিক তারিখ দিন"; return@launch }
+     val record = PersonTransactionEntity(id = editingTransaction ?: 0L, personId = selected!!, transactionDate = millis, amount = value, description = description, received = received, comments = comments)
+     if (editingTransaction == null) dao.savePersonTransaction(record) else dao.updatePersonTransaction(record)
+     amount = ""; description = ""; comments = ""; received = false; editingTransaction = null; transactionDate = LocalDate.now().toString(); error = ""
     }
    }) { Text("লেনদেন সংরক্ষণ") }
    if (error.isNotBlank()) Text(error, color = Color.Red)
+   val outstanding = transactions.filter { !it.received }.sumOf { it.amount }
+   val receivedTotal = transactions.filter { it.received }.sumOf { it.amount }
+   Text("গ্রহণ: ৳$receivedTotal   •   পাওনা: ৳$outstanding", color = Color.Cyan)
    Text("ব্যক্তিগত হিসাব — ড্যাশবোর্ডের কাজের মোটে অন্তর্ভুক্ত নয়", color = Color.LightGray)
    LazyColumn(Modifier.weight(1f)) {
     items(transactions, key = { it.id }) { t ->
      Card(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
       Column(Modifier.padding(10.dp)) {
-       Text("৳${t.amount} • ${if (t.received) "গ্রহণ করা হয়েছে" else "পাওয়া বাকি"}", color = Color.White)
+       Text("${LocalDate.ofInstant(java.time.Instant.ofEpochMilli(t.transactionDate), ZoneId.systemDefault())} • ৳${t.amount} • ${if (t.received) "গ্রহণ করা হয়েছে" else "পাওয়া বাকি"}", color = Color.White)
        Text(t.description, color = Color.LightGray)
        if (t.comments.isNotBlank()) Text(t.comments, color = Color.Cyan)
-       TextButton(onClick = { scope.launch { dao.deletePersonTransaction(t.id) } }) { Text("মুছুন") }
+       Row {
+        TextButton(onClick = { editingTransaction = t.id; transactionDate = LocalDate.ofInstant(java.time.Instant.ofEpochMilli(t.transactionDate), ZoneId.systemDefault()).toString(); amount = t.amount.toString(); description = t.description; comments = t.comments; received = t.received }) { Text("সম্পাদনা") }
+        TextButton(onClick = { scope.launch { dao.deletePersonTransaction(t.id) } }) { Text("মুছুন") }
+       }
       }
      }
     }
