@@ -160,6 +160,9 @@ interface DwdDao {
     @Query("DELETE FROM person_transactions WHERE id = :id")
     suspend fun deletePersonTransaction(id: Long)
 
+    @Query("DELETE FROM person_transactions WHERE personId = :personId")
+    suspend fun deletePersonTransactions(personId: Long)
+
     @Query("SELECT * FROM person_transactions WHERE personId = :personId ORDER BY transactionDate DESC")
     fun observePersonTransactions(personId: Long): Flow<List<PersonTransactionEntity>>
 
