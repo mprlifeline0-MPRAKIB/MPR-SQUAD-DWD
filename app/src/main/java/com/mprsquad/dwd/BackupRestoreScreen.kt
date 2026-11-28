@@ -1,6 +1,7 @@
 package com.mprsquad.dwd
 
 import android.net.Uri
+import android.database.sqlite.SQLiteDatabase
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -27,7 +28,7 @@ internal fun BackupRestoreScreen(onBack: () -> Unit) {
         if (uri != null) runCatching {
             val db = DwdDatabase.get(context)
             db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").close()
-            db.close()
+            DwdDatabase.closeForRestore()
             val source = context.getDatabasePath("mpr_squad_dwd.db")
             context.contentResolver.openOutputStream(uri)?.use { out -> FileInputStream(source).use { it.copyTo(out) } }
                 ?: error("ফাইল তৈরি করা যায়নি")
@@ -44,14 +45,36 @@ internal fun BackupRestoreScreen(onBack: () -> Unit) {
                 ?: error("ফাইল পড়া যায়নি")
             val header = ByteArray(16)
             FileInputStream(temp).use { require(it.read(header) == 16 && String(header, Charsets.US_ASCII).startsWith("SQLite format 3")) { "সঠিক SQLite ব্যাকআপ নয়" } }
-            DwdDatabase.closeForRestore()
+            val candidate = SQLiteDatabase.openDatabase(temp.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
+            try {
+                candidate.rawQuery("PRAGMA integrity_check", null).use {
+                    require(it.moveToFirst() && it.getString(0) == "ok") { "ব্যাকআপ ডেটাবেসে ত্রুটি আছে" }
+                }
+                candidate.rawQuery("PRAGMA user_version", null).use {
+                    require(it.moveToFirst() && it.getInt(0) == 2) { "এই ব্যাকআপের ডেটাবেস সংস্করণ সমর্থিত নয়" }
+                }
+                val tables = mutableSetOf<String>()
+                candidate.rawQuery("SELECT name FROM sqlite_master WHERE type='table'", null).use {
+                    while (it.moveToNext()) tables.add(it.getString(0))
+                }
+                require(setOf("duties", "work_records", "people", "person_transactions").all { it in tables }) { "ব্যাকআপে প্রয়োজনীয় হিসাবের টেবিল নেই" }
+            } finally { candidate.close() }
             val target = context.getDatabasePath("mpr_squad_dwd.db")
+            val safetyCopy = File(context.cacheDir, "before_restore.db")
+            if (target.exists()) target.copyTo(safetyCopy, overwrite = true)
+            DwdDatabase.closeForRestore()
             target.parentFile?.mkdirs()
-            temp.copyTo(target, overwrite = true)
-            File(context.getDatabasePath("mpr_squad_dwd.db-wal").path).delete()
-            File(context.getDatabasePath("mpr_squad_dwd.db-shm").path).delete()
-            temp.delete()
-            status = "রিস্টোর করা হয়েছে। অ্যাপটি বন্ধ করে আবার খুলুন।"
+            try {
+                temp.copyTo(target, overwrite = true)
+                File(context.getDatabasePath("mpr_squad_dwd.db-wal").path).delete()
+                File(context.getDatabasePath("mpr_squad_dwd.db-shm").path).delete()
+                safetyCopy.delete()
+                temp.delete()
+                status = "রিস্টোর করা হয়েছে। অ্যাপটি বন্ধ করে আবার খুলুন।"
+            } catch (replaceError: Exception) {
+                if (safetyCopy.exists()) safetyCopy.copyTo(target, overwrite = true)
+                throw replaceError
+            }
         }.onFailure { status = "রিস্টোর ব্যর্থ: ${it.message}" }
     }
     Column(Modifier.fillMaxSize().padding(18.dp)) {
