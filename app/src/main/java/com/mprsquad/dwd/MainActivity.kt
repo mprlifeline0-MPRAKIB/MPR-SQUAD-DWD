@@ -276,6 +276,12 @@ private fun DutyScreen(onBack: () -> Unit) {
     val totalMinutes = entries.filter { it.dutyType == "DUTY" }.sumOf { it.durationMinutes }
     val hours = totalMinutes / 60
     val minutes = totalMinutes % 60
+    val todayDate = LocalDate.now()
+    fun epoch(date: LocalDate) = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    fun minutesBetween(startDate: LocalDate, endDate: LocalDate) = entries.filter { it.dutyType == "DUTY" && it.workDate in epoch(startDate)..epoch(endDate.plusDays(1).minusDays(1)) }.sumOf { it.durationMinutes }
+    val weekMinutes = minutesBetween(todayDate.minusDays((todayDate.dayOfWeek.value - 1).toLong()), todayDate)
+    val monthMinutes = minutesBetween(todayDate.withDayOfMonth(1), todayDate)
+    val dayOffCount = entries.count { it.dutyType == "DAY_OFF" }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -286,7 +292,9 @@ private fun DutyScreen(onBack: () -> Unit) {
             Column(Modifier.padding(14.dp)) {
                 Text("সব সংরক্ষিত ডিউটির মোট সময়", color = Color.White)
                 Text("$hours ঘণ্টা $minutes মিনিট", color = Cyan, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                Text("মোট এন্ট্রি: ${entries.size}", color = Color.White.copy(alpha = .8f), fontSize = 12.sp)
+                Text("এই সপ্তাহ: ${weekMinutes / 60} ঘণ্টা ${weekMinutes % 60} মিনিট", color = Color.White)
+                Text("এই মাস: ${monthMinutes / 60} ঘণ্টা ${monthMinutes % 60} মিনিট", color = Color.White)
+                Text("মোট ছুটি: $dayOffCount দিন  •  মোট এন্ট্রি: ${entries.size}", color = Color.White.copy(alpha = .8f), fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(12.dp))
