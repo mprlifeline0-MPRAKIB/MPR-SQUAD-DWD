@@ -55,7 +55,7 @@ internal fun PersonLedgerScreen(onBack: () -> Unit) {
       Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
        Column(Modifier.weight(1f)) { Text(p.displayName, color = Color.White); Text(p.personCode, color = Color.LightGray) }
        TextButton(onClick = { selected = p.id }) { Text("হিসাব") }
-       TextButton(onClick = { scope.launch { dao.deletePerson(p.id) } }) { Text("মুছুন") }
+       TextButton(onClick = { scope.launch { dao.deletePersonTransactions(p.id); dao.deletePerson(p.id) } }) { Text("মুছুন") }
       }
      }
     }
