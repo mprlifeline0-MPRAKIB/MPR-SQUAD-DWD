@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-internal fun SettingsScreen(onBack: () -> Unit) {
+internal fun SettingsScreen(onBack: () -> Unit, onThemeChange: (Boolean) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("dwd_settings", 0) }
     var reminderEnabled by remember { mutableStateOf(prefs.getBoolean("reminder_enabled", false)) }
@@ -97,7 +97,8 @@ internal fun SettingsScreen(onBack: () -> Unit) {
             Switch(checked = darkTheme, onCheckedChange = {
                 darkTheme = it
                 prefs.edit().putBoolean("dark_theme", it).apply()
-                status = "থিম পছন্দ সংরক্ষণ হয়েছে; অ্যাপের থিম প্রয়োগের কাজ এখনো বাকি।"
+                onThemeChange(it)
+                status = if (it) "ডার্ক থিম চালু হয়েছে।" else "লাইট থিম চালু হয়েছে।"
             })
         }
         if (status.isNotBlank()) Text(status, color = Color.Yellow)
