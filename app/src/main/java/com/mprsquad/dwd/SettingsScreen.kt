@@ -1,7 +1,13 @@
 package com.mprsquad.dwd
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.*
-import android.Manifest\nimport android.content.pm.PackageManager\nimport android.os.Build\nimport androidx.activity.compose.rememberLauncherForActivityResult\nimport androidx.activity.result.contract.ActivityResultContracts\nimport androidx.core.content.ContextCompat\nimport androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,10 +25,39 @@ internal fun SettingsScreen(onBack: () -> Unit) {
     var reminderEnabled by remember { mutableStateOf(prefs.getBoolean("reminder_enabled", false)) }
     var reminderTime by remember { mutableStateOf(prefs.getString("reminder_time", "20:00") ?: "20:00") }
     var darkTheme by remember { mutableStateOf(prefs.getBoolean("dark_theme", true)) }
-    var status by remember { mutableStateOf("") }\n    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->\n        if (granted) runCatching { scheduleDailyReminder(context, reminderTime); status = "নোটিফিকেশন অনুমোদিত; রিমাইন্ডার চালু।" }\n            .onFailure { status = "সময় HH:mm ফরম্যাটে লিখুন।" }\n        else { reminderEnabled = false; prefs.edit().putBoolean("reminder_enabled", false).apply(); status = "রিমাইন্ডার চালাতে নোটিফিকেশন অনুমতি প্রয়োজন।" }\n    }
+    var status by remember { mutableStateOf("") }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            runCatching { scheduleDailyReminder(context, reminderTime) }
+                .onSuccess { status = "নোটিফিকেশন অনুমোদিত; রিমাইন্ডার চালু।" }
+                .onFailure { status = "সময় HH:mm ফরম্যাটে লিখুন।" }
+        } else {
+            reminderEnabled = false
+            prefs.edit().putBoolean("reminder_enabled", false).apply()
+            status = "রিমাইন্ডার চালাতে নোটিফিকেশন অনুমতি প্রয়োজন।"
+        }
+    }
+
+    fun enableReminder() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            runCatching { scheduleDailyReminder(context, reminderTime) }
+                .onSuccess { status = "দৈনিক রিমাইন্ডার চালু হয়েছে।" }
+                .onFailure { status = "সময় সঠিকভাবে লিখুন (HH:mm)।" }
+        }
+    }
+
     Column(Modifier.fillMaxSize().padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "ফিরে যান", tint = Color.Cyan) }
+            IconButton(onClick = onBack) {
+                Icon(Icons.Default.ArrowBack, "ফিরে যান", tint = Color.Cyan)
+            }
             Text("সেটিংস ও রিমাইন্ডার", color = Color.White, fontSize = 21.sp)
         }
         Spacer(Modifier.height(16.dp))
@@ -32,27 +67,26 @@ internal fun SettingsScreen(onBack: () -> Unit) {
             Switch(checked = reminderEnabled, onCheckedChange = {
                 reminderEnabled = it
                 prefs.edit().putBoolean("reminder_enabled", it).apply()
-                if (it) {
-                    runCatching { scheduleDailyReminder(context, reminderTime) }
-                        .onSuccess { status = "দৈনিক রিমাইন্ডার চালু হয়েছে।" }
-                        .onFailure { status = "সময় সঠিকভাবে লিখুন (HH:mm)।" }
-                } else {
+                if (it) enableReminder() else {
                     cancelDailyReminder(context)
                     status = "রিমাইন্ডার বন্ধ করা হয়েছে।"
                 }
             })
         }
         OutlinedTextField(
-            value = reminderTime, onValueChange = { reminderTime = it },
+            value = reminderTime,
+            onValueChange = { reminderTime = it },
             label = { Text("রিমাইন্ডারের সময় (২৪ ঘণ্টা, HH:mm)") },
-            singleLine = true, modifier = Modifier.fillMaxWidth()
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
         )
         Button(onClick = {
             runCatching {
                 java.time.LocalTime.parse(reminderTime)
-                prefs.edit().putString("reminder_time", reminderTime).putBoolean("reminder_enabled", reminderEnabled).apply()
-                if (reminderEnabled) scheduleDailyReminder(context, reminderTime)
-                status = if (reminderEnabled) "সময় সংরক্ষণ হয়েছে; রিমাইন্ডার চালু।" else "সময় সংরক্ষণ হয়েছে; রিমাইন্ডার বন্ধ।"
+                prefs.edit().putString("reminder_time", reminderTime)
+                    .putBoolean("reminder_enabled", reminderEnabled).apply()
+                if (reminderEnabled) enableReminder()
+                else status = "সময় সংরক্ষণ হয়েছে; রিমাইন্ডার বন্ধ।"
             }.onFailure { status = "সময় HH:mm ফরম্যাটে লিখুন, যেমন 20:00।" }
         }) { Text("সেটিংস সংরক্ষণ") }
         Spacer(Modifier.height(20.dp))
@@ -63,11 +97,14 @@ internal fun SettingsScreen(onBack: () -> Unit) {
             Switch(checked = darkTheme, onCheckedChange = {
                 darkTheme = it
                 prefs.edit().putBoolean("dark_theme", it).apply()
-                status = "থিম পছন্দ সংরক্ষণ হয়েছে। অ্যাপের পরবর্তী আপডেটে থিম প্রয়োগ হবে।"
+                status = "থিম পছন্দ সংরক্ষণ হয়েছে; অ্যাপের থিম প্রয়োগের কাজ এখনো বাকি।"
             })
         }
         if (status.isNotBlank()) Text(status, color = Color.Yellow)
         Spacer(Modifier.height(16.dp))
-        Text("রিমাইন্ডার ফোনের স্থানীয় WorkManager দিয়ে চলে; কোনো তথ্য অনলাইনে পাঠানো হয় না।", color = Color.LightGray)
+        Text(
+            "রিমাইন্ডার ফোনের স্থানীয় WorkManager দিয়ে চলে; কোনো তথ্য অনলাইনে পাঠানো হয় না।",
+            color = Color.LightGray
+        )
     }
 }
