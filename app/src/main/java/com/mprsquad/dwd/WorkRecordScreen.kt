@@ -27,6 +27,8 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val rows by dao.observeWorkRecords(type).collectAsState(initial = emptyList())
     val isBill = type == "BILL"
+    val isContract = type == "CONTRACT"
+    val isStock = type == "STOCK"
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
     var filterFrom by remember { mutableStateOf(LocalDate.now().withDayOfMonth(1).toString()) }
     var filterTo by remember { mutableStateOf(LocalDate.now().toString()) }
@@ -68,8 +70,8 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
             item {
                 OutlinedTextField(date, { date = it }, label = { Text("তারিখ YYYY-MM-DD") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(place, { place = it }, label = { Text("কাজের স্থান") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(name, { name = it }, label = { Text(if (isBill) "বিলের শিরোনাম / কাজ" else "খরচের খাত") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(amount, { amount = it }, label = { Text(if (isBill) "অন্যান্য / মূল বিলের টাকা" else "টাকার পরিমাণ") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it }, label = { Text(when { isBill -> "বিলের শিরোনাম / কাজ"; isContract -> "বেতনের ধরন (মাসিক বেতন / মোবাইল বিল / বোনাস)"; isStock -> "পণ্যের নাম / স্টকের ধরন"; else -> "খরচের খাত" }) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(amount, { amount = it }, label = { Text(when { isBill -> "অন্যান্য / মূল বিলের টাকা"; isContract -> "টাকার পরিমাণ"; isStock -> "স্টকের পরিমাণ / সংখ্যা"; else -> "টাকার পরিমাণ" }) }, modifier = Modifier.fillMaxWidth())
                 if (isBill) {
                     Text("যাতায়াত", color = Color.Cyan, fontSize = 17.sp)
                     OutlinedTextField(outboundMode, { outboundMode = it }, label = { Text("যাওয়ার মাধ্যম (বাস/ট্রেন/রিকশা ইত্যাদি)") }, modifier = Modifier.fillMaxWidth())
