@@ -174,6 +174,8 @@ private fun DwdApp(onExit: () -> Unit) {
                         }
                     }
                 }
+            } else if (page == "সার্চ") {
+                SearchScreen(onBack = { page = null })
             } else if (page == "অ্যাপ তথ্য / ডেভেলপার") {
                 AboutInfo(onBack = { page = null })
             } else if (page == "ডিউটি ও ছুটির হিসাব") {
