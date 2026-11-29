@@ -35,8 +35,15 @@ jobs:
           tag_name: latest
           name: Latest MPR SQUAD DWD APK
           body: Automatically built latest debug APK.
-          files: Daily Work Details.apk
           overwrite_files: true
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Upload APK with exact release filename
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload latest "Daily Work Details.apk" --clobber
+      - name: Remove previous normalized APK asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release delete-asset latest "Daily.Work.Details.apk" --yes || true
