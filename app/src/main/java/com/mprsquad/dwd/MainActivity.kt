@@ -67,6 +67,8 @@ private fun DwdApp(onExit: () -> Unit) {
     var exitDialog by remember { mutableStateOf(false) }
     var officeExpanded by remember { mutableStateOf(false) }
     var settingsExpanded by remember { mutableStateOf(false) }
+    val appContext = LocalContext.current
+    var darkTheme by remember { mutableStateOf(appContext.getSharedPreferences("dwd_settings", 0).getBoolean("dark_theme", true)) }
     val dateText = remember { SimpleDateFormat("dd MMMM yyyy, EEEE", Locale("bn", "BD")).format(Date()) }
     val timeText = remember { SimpleDateFormat("hh:mm a", Locale("bn", "BD")).format(Date()) }
 
@@ -75,12 +77,16 @@ private fun DwdApp(onExit: () -> Unit) {
     }
     BackHandler(enabled = page == null && !drawer) { exitDialog = true }
 
-    MaterialTheme(colorScheme = darkColorScheme(
+    MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(
         primary = Cyan, background = Navy, surface = Panel,
         onBackground = Color.White, onSurface = Color.White
+    ) else lightColorScheme(
+        primary = Color(0xFF075985), background = Color(0xFFF3F7FB), surface = Color.White,
+        onBackground = Color(0xFF102A43), onSurface = Color(0xFF102A43)
     )) {
         Box(Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFF0A2942), Navy, Color(0xFF020810)))
+            if (darkTheme) Brush.verticalGradient(listOf(Color(0xFF0A2942), Navy, Color(0xFF020810)))
+            else Brush.verticalGradient(listOf(Color(0xFFF8FBFF), Color(0xFFEAF2F8), Color(0xFFDCE8F1)))
         )) {
             if (page == null) {
                 Column(Modifier.fillMaxSize()) {
@@ -175,7 +181,7 @@ private fun DwdApp(onExit: () -> Unit) {
                     }
                 }
             } else if (page == "রিমাইন্ডার ও থিম") {
-                SettingsScreen(onBack = { page = null })
+                SettingsScreen(onBack = { page = null }, onThemeChange = { darkTheme = it })
             } else if (page == "সার্চ") {
                 SearchScreen(onBack = { page = null })
             } else if (page == "অ্যাপ তথ্য / ডেভেলপার") {
