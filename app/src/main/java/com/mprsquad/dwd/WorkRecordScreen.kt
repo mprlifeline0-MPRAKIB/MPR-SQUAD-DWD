@@ -50,6 +50,11 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
     var peopleNames by remember { mutableStateOf("") }
     var payer by remember { mutableStateOf("") }
     var paid by remember { mutableStateOf(false) }
+    var contractCompany by remember { mutableStateOf("") }
+    var contractMonth by remember { mutableStateOf(LocalDate.now().toString().substring(0, 7)) }
+    var salaryAmount by remember { mutableStateOf("0") }
+    var mobileBillAmount by remember { mutableStateOf("0") }
+    var bonusAmount by remember { mutableStateOf("0") }
     var editing by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf("") }
 
@@ -65,6 +70,7 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
                 add("Total BDT: $periodTotal")
                 filteredRows.forEach { row ->
                     add("${LocalDate.ofInstant(Instant.ofEpochMilli(row.recordDate), ZoneId.systemDefault())} | ${row.location} | ${row.title} | BDT ${row.amount + row.outboundFare + row.returnFare + row.mealDay + row.mealNight}")
+                    if (isContract) add("Office: ${row.contractCompany}; month: ${row.contractMonth}; salary: ${row.salaryAmount}; mobile: ${row.mobileBillAmount}; bonus: ${row.bonusAmount}")
                     if (isBill) {
                         add("Travel: ${row.outboundMode} ${row.outboundFare}; return: ${row.returnMode} ${row.returnFare}; meals: ${row.mealDay}/${row.mealNight}; people: ${row.peopleCount} ${row.peopleNames}; payer: ${row.payer}; paid: ${row.paid}")
                     }
@@ -86,6 +92,8 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
         outboundMode = ""; outboundFare = "0"; returnMode = ""; returnFare = "0"
         mealDay = "0"; mealNight = "0"; peopleCount = "0"; peopleNames = ""; payer = ""
         paid = false; editing = null; error = ""
+        contractCompany = ""; contractMonth = LocalDate.now().toString().substring(0, 7)
+        salaryAmount = "0"; mobileBillAmount = "0"; bonusAmount = "0"
     }
     fun money(value: String): Double = value.toDoubleOrNull()?.also { require(it >= 0) } ?: throw IllegalArgumentException("Invalid amount")
 
@@ -103,6 +111,14 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
                 OutlinedTextField(place, { place = it }, label = { Text("কাজের স্থান") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(name, { name = it }, label = { Text(when { isBill -> "বিলের শিরোনাম / কাজ"; isContract -> "বেতনের ধরন (মাসিক বেতন / মোবাইল বিল / বোনাস)"; isStock -> "পণ্যের নাম / স্টকের ধরন"; else -> "খরচের খাত" }) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(amount, { amount = it }, label = { Text(when { isBill -> "অন্যান্য / মূল বিলের টাকা"; isContract -> "টাকার পরিমাণ"; isStock -> "স্টকের পরিমাণ / সংখ্যা"; else -> "টাকার পরিমাণ" }) }, modifier = Modifier.fillMaxWidth())
+                if (isContract) {
+                    Text("অফিস কন্ট্রাক্টের তথ্য", color = Color.Cyan, fontSize = 17.sp)
+                    OutlinedTextField(contractCompany, { contractCompany = it }, label = { Text("কোম্পানি / অফিসের নাম") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(contractMonth, { contractMonth = it }, label = { Text("মাস (YYYY-MM)") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(salaryAmount, { salaryAmount = it }, label = { Text("মাসিক বেতন (৳)") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(mobileBillAmount, { mobileBillAmount = it }, label = { Text("মোবাইল বিল (৳)") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(bonusAmount, { bonusAmount = it }, label = { Text("বোনাস (৳)") }, modifier = Modifier.fillMaxWidth())
+                }
                 if (isBill) {
                     Text("যাতায়াত", color = Color.Cyan, fontSize = 17.sp)
                     OutlinedTextField(outboundMode, { outboundMode = it }, label = { Text("যাওয়ার মাধ্যম (বাস/ট্রেন/রিকশা ইত্যাদি)") }, modifier = Modifier.fillMaxWidth())
@@ -136,7 +152,12 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
                                 mealDay = if (isBill) money(mealDay) else 0.0,
                                 mealNight = if (isBill) money(mealNight) else 0.0,
                                 peopleCount = if (isBill) (peopleCount.toIntOrNull() ?: throw IllegalArgumentException("Invalid people count")) else 0,
-                                peopleNames = peopleNames, payer = payer, paid = paid
+                                peopleNames = peopleNames, payer = payer, paid = paid,
+                                contractCompany = if (isContract) contractCompany.trim() else "",
+                                contractMonth = if (isContract) contractMonth.trim() else "",
+                                salaryAmount = if (isContract) money(salaryAmount) else 0.0,
+                                mobileBillAmount = if (isContract) money(mobileBillAmount) else 0.0,
+                                bonusAmount = if (isContract) money(bonusAmount) else 0.0
                             )
                             scope.launch {
                                 if (editing == null) dao.saveWorkRecord(row) else dao.updateWorkRecord(row)
@@ -154,6 +175,10 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
                     Column(Modifier.padding(10.dp)) {
                         Text("${LocalDate.ofInstant(Instant.ofEpochMilli(row.recordDate), ZoneId.systemDefault())} • ${row.location}")
                         Text("${row.title} — ৳${row.amount}", color = Color.White)
+                        if (isContract) {
+                            Text("অফিস: ${row.contractCompany} • মাস: ${row.contractMonth}")
+                            Text("বেতন ৳${row.salaryAmount} • মোবাইল ৳${row.mobileBillAmount} • বোনাস ৳${row.bonusAmount}")
+                        }
                         if (isBill) {
                             Text("যাওয়া: ${row.outboundMode} ৳${row.outboundFare} | ফেরা: ${row.returnMode} ৳${row.returnFare}")
                             Text("দিনের খাবার ৳${row.mealDay} • রাতের খাবার ৳${row.mealNight}")
@@ -170,7 +195,10 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
                                 returnMode = row.returnMode; returnFare = row.returnFare.toString()
                                 mealDay = row.mealDay.toString(); mealNight = row.mealNight.toString()
                                 peopleCount = row.peopleCount.toString(); peopleNames = row.peopleNames
-                                payer = row.payer; paid = row.paid; error = ""
+                                payer = row.payer; paid = row.paid
+                                contractCompany = row.contractCompany; contractMonth = row.contractMonth
+                                salaryAmount = row.salaryAmount.toString(); mobileBillAmount = row.mobileBillAmount.toString()
+                                bonusAmount = row.bonusAmount.toString(); error = ""
                             }) { Text("সম্পাদনা") }
                             TextButton(onClick = { scope.launch { dao.deleteWorkRecord(row.id) } }) { Text("মুছুন") }
                         }
