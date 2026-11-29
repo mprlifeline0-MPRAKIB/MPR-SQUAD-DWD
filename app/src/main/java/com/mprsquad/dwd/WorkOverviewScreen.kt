@@ -40,19 +40,27 @@ internal fun WorkOverviewScreen(title: String, locationMode: Boolean, onBack: ()
     val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri != null) runCatching {
             val pdf = PdfDocument()
-            val page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
-            val paint = Paint().apply { textSize = 12f; isAntiAlias = true }
-            var y = 42f
-            page.canvas.drawText("MPR SQUAD DWD - " + title, 36f, y, paint); y += 24f
-            page.canvas.drawText("Period: " + fromText + " to " + toText + " | Records: " + filtered.size + " | Total BDT: " + total, 36f, y, paint); y += 28f
-            (filtered.map { row ->
-                LocalDate.ofInstant(Instant.ofEpochMilli(row.recordDate), ZoneId.systemDefault()).toString() + " | " + row.location + " | " + row.recordType + ": " + row.title + " | BDT " + (row.amount + row.outboundFare + row.returnFare + row.mealDay + row.mealNight)
-            } + filteredDuties.map { duty ->
-                LocalDate.ofInstant(Instant.ofEpochMilli(duty.workDate), ZoneId.systemDefault()).toString() + " | " + duty.location + " | " + (if (duty.dutyType == "DAY_OFF") "DAY OFF" else "DUTY " + duty.startTime + "-" + duty.endTime + " (" + duty.durationMinutes + " min)")
-            }).take(45).forEach { line ->
-                page.canvas.drawText(line.take(95), 36f, y, paint); y += 16f
+            val paint = Paint().apply { textSize = 11f; isAntiAlias = true }
+            val lines = buildList {
+                add("MPR SQUAD DWD - " + title)
+                add("Period: " + fromText + " to " + toText + " | Records: " + filtered.size + " | Total BDT: " + total)
+                add("Duty entries: " + filteredDuties.size)
+                addAll(filtered.map { row ->
+                    LocalDate.ofInstant(Instant.ofEpochMilli(row.recordDate), ZoneId.systemDefault()).toString() + " | " + row.location + " | " + row.recordType + ": " + row.title + " | BDT " + (row.amount + row.outboundFare + row.returnFare + row.mealDay + row.mealNight) + " | " + row.description
+                })
+                addAll(filteredDuties.map { duty ->
+                    LocalDate.ofInstant(Instant.ofEpochMilli(duty.workDate), ZoneId.systemDefault()).toString() + " | " + duty.location + " | " + (if (duty.dutyType == "DAY_OFF") "DAY OFF" else "DUTY " + duty.startTime + "-" + duty.endTime + " (" + duty.durationMinutes + " min)") + " | " + duty.description
+                })
             }
-            pdf.finishPage(page)
+            lines.chunked(46).forEachIndexed { index, chunk ->
+                val page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, index + 1).create())
+                var y = 42f
+                chunk.forEach { line ->
+                    page.canvas.drawText(line.take(100), 36f, y, paint)
+                    y += 16f
+                }
+                pdf.finishPage(page)
+            }
             val output = ctx.contentResolver.openOutputStream(uri) ?: error("PDF destination unavailable")
             output.use { stream -> pdf.writeTo(stream) }
             pdf.close()
