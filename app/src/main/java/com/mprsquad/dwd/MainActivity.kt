@@ -184,7 +184,7 @@ private fun DwdApp(onExit: () -> Unit) {
                 SettingsScreen(onBack = { page = null }, onThemeChange = { darkTheme = it })
             } else if (page == "সার্চ") {
                 SearchScreen(onBack = { page = null })
-            } else if (page == "অ্যাপ তথ্য / ডেভেলপার") {
+            } else if (page == "ব্র্যান্ড ছবি সেটআপ") {\n                BrandImageSetupScreen(onBack = { page = null })\n            } else if (page == "অ্যাপ তথ্য / ডেভেলপার") {
                 AboutInfo(onBack = { page = null })
             } else if (page == "ডিউটি ও ছুটির হিসাব") {
                 DutyScreen(onBack = { page = null })
@@ -237,7 +237,7 @@ private fun DwdApp(onExit: () -> Unit) {
                                 onClick = { settingsExpanded = !settingsExpanded }
                             )
                             if (settingsExpanded) {
-                                listOf("স্টক ইনভেন্টরি", "রিমাইন্ডার ও থিম", "ব্যাকআপ ও রিস্টোর", "অ্যাপ তথ্য / ডেভেলপার").forEach { label ->
+                                listOf("স্টক ইনভেন্টরি", "রিমাইন্ডার ও থিম", "ব্র্যান্ড ছবি সেটআপ", "ব্যাকআপ ও রিস্টোর", "অ্যাপ তথ্য / ডেভেলপার").forEach { label ->
                                     NavigationDrawerItem(label = { Text(label) }, selected = false, onClick = { page = label; drawer = false })
                                 }
                             }
