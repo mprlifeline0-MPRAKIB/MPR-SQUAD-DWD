@@ -55,6 +55,11 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
     var salaryAmount by remember { mutableStateOf("0") }
     var mobileBillAmount by remember { mutableStateOf("0") }
     var bonusAmount by remember { mutableStateOf("0") }
+    var stockCategory by remember { mutableStateOf("") }
+    var stockUnit by remember { mutableStateOf("pcs") }
+    var stockQuantity by remember { mutableStateOf("0") }
+    var stockUnitPrice by remember { mutableStateOf("0") }
+    var stockCondition by remember { mutableStateOf("নতুন") }
     var editing by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf("") }
 
@@ -70,6 +75,7 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
                 add("Total BDT: $periodTotal")
                 filteredRows.forEach { row ->
                     add("${LocalDate.ofInstant(Instant.ofEpochMilli(row.recordDate), ZoneId.systemDefault())} | ${row.location} | ${row.title} | BDT ${row.amount + row.outboundFare + row.returnFare + row.mealDay + row.mealNight}")
+                    if (isStock) add("Category: ${row.stockCategory}; quantity: ${row.stockQuantity} ${row.stockUnit}; unit price: ${row.stockUnitPrice}; condition: ${row.stockCondition}")
                     if (isContract) add("Office: ${row.contractCompany}; month: ${row.contractMonth}; salary: ${row.salaryAmount}; mobile: ${row.mobileBillAmount}; bonus: ${row.bonusAmount}")
                     if (isBill) {
                         add("Travel: ${row.outboundMode} ${row.outboundFare}; return: ${row.returnMode} ${row.returnFare}; meals: ${row.mealDay}/${row.mealNight}; people: ${row.peopleCount} ${row.peopleNames}; payer: ${row.payer}; paid: ${row.paid}")
@@ -94,6 +100,7 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
         paid = false; editing = null; error = ""
         contractCompany = ""; contractMonth = LocalDate.now().toString().substring(0, 7)
         salaryAmount = "0"; mobileBillAmount = "0"; bonusAmount = "0"
+        stockCategory = ""; stockUnit = "pcs"; stockQuantity = "0"; stockUnitPrice = "0"; stockCondition = "নতুন"
     }
     fun money(value: String): Double = value.toDoubleOrNull()?.also { require(it >= 0) } ?: throw IllegalArgumentException("Invalid amount")
 
@@ -118,6 +125,14 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
                     OutlinedTextField(salaryAmount, { salaryAmount = it }, label = { Text("মাসিক বেতন (৳)") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(mobileBillAmount, { mobileBillAmount = it }, label = { Text("মোবাইল বিল (৳)") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(bonusAmount, { bonusAmount = it }, label = { Text("বোনাস (৳)") }, modifier = Modifier.fillMaxWidth())
+                }
+                if (isStock) {
+                    Text("স্টক ইনভেন্টরি তথ্য", color = Color.Cyan, fontSize = 17.sp)
+                    OutlinedTextField(stockCategory, { stockCategory = it }, label = { Text("ক্যাটাগরি / ধরন") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(stockQuantity, { stockQuantity = it }, label = { Text("পরিমাণ") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(stockUnit, { stockUnit = it }, label = { Text("একক (pcs/kg/litre ইত্যাদি)") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(stockUnitPrice, { stockUnitPrice = it }, label = { Text("প্রতি এককের মূল্য (৳)") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(stockCondition, { stockCondition = it }, label = { Text("অবস্থা (নতুন/ব্যবহৃত/নষ্ট)") }, modifier = Modifier.fillMaxWidth())
                 }
                 if (isBill) {
                     Text("যাতায়াত", color = Color.Cyan, fontSize = 17.sp)
@@ -161,7 +176,12 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
                                 contractMonth = if (isContract) contractMonth.trim() else "",
                                 salaryAmount = if (isContract) money(salaryAmount) else 0.0,
                                 mobileBillAmount = if (isContract) money(mobileBillAmount) else 0.0,
-                                bonusAmount = if (isContract) money(bonusAmount) else 0.0
+                                bonusAmount = if (isContract) money(bonusAmount) else 0.0,
+                                stockCategory = if (isStock) stockCategory.trim() else "",
+                                stockUnit = if (isStock) stockUnit.trim() else "",
+                                stockQuantity = if (isStock) money(stockQuantity) else 0.0,
+                                stockUnitPrice = if (isStock) money(stockUnitPrice) else 0.0,
+                                stockCondition = if (isStock) stockCondition.trim() else ""
                             )
                             scope.launch {
                                 if (editing == null) dao.saveWorkRecord(row) else dao.updateWorkRecord(row)
@@ -183,6 +203,10 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
                             Text("অফিস: ${row.contractCompany} • মাস: ${row.contractMonth}")
                             Text("বেতন ৳${row.salaryAmount} • মোবাইল ৳${row.mobileBillAmount} • বোনাস ৳${row.bonusAmount}")
                         }
+                        if (isStock) {
+                            Text("ক্যাটাগরি: ${row.stockCategory} • পরিমাণ: ${row.stockQuantity} ${row.stockUnit}")
+                            Text("একক মূল্য: ৳${row.stockUnitPrice} • অবস্থা: ${row.stockCondition}")
+                        }
                         if (isBill) {
                             Text("যাওয়া: ${row.outboundMode} ৳${row.outboundFare} | ফেরা: ${row.returnMode} ৳${row.returnFare}")
                             Text("দিনের খাবার ৳${row.mealDay} • রাতের খাবার ৳${row.mealNight}")
@@ -202,7 +226,10 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
                                 payer = row.payer; paid = row.paid
                                 contractCompany = row.contractCompany; contractMonth = row.contractMonth
                                 salaryAmount = row.salaryAmount.toString(); mobileBillAmount = row.mobileBillAmount.toString()
-                                bonusAmount = row.bonusAmount.toString(); error = ""
+                                bonusAmount = row.bonusAmount.toString()
+                                stockCategory = row.stockCategory; stockUnit = row.stockUnit
+                                stockQuantity = row.stockQuantity.toString(); stockUnitPrice = row.stockUnitPrice.toString()
+                                stockCondition = row.stockCondition; error = ""
                             }) { Text("সম্পাদনা") }
                             TextButton(onClick = { scope.launch { dao.deleteWorkRecord(row.id) } }) { Text("মুছুন") }
                         }
