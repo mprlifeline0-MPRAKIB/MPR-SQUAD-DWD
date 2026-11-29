@@ -70,7 +70,12 @@ data class WorkRecordEntity(
     val contractMonth: String = "",
     val salaryAmount: Double = 0.0,
     val mobileBillAmount: Double = 0.0,
-    val bonusAmount: Double = 0.0
+    val bonusAmount: Double = 0.0,
+    val stockCategory: String = "",
+    val stockUnit: String = "",
+    val stockQuantity: Double = 0.0,
+    val stockUnitPrice: Double = 0.0,
+    val stockCondition: String = ""
 )
 
 @Entity(tableName = "people", indices = [Index("displayName")])
@@ -177,7 +182,7 @@ interface DwdDao {
 
 @Database(
     entities = [DutyEntity::class, WorkRecordEntity::class, PersonEntity::class, PersonTransactionEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class DwdDatabase : RoomDatabase() {
@@ -200,6 +205,16 @@ abstract class DwdDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE work_records ADD COLUMN stockCategory TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE work_records ADD COLUMN stockUnit TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE work_records ADD COLUMN stockQuantity REAL NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE work_records ADD COLUMN stockUnitPrice REAL NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE work_records ADD COLUMN stockCondition TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile private var INSTANCE: DwdDatabase? = null
 
         fun get(context: Context): DwdDatabase =
@@ -208,7 +223,7 @@ abstract class DwdDatabase : RoomDatabase() {
                     context.applicationContext,
                     DwdDatabase::class.java,
                     "mpr_squad_dwd.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { INSTANCE = it }
             }
 
         fun closeForRestore() = synchronized(this) {
