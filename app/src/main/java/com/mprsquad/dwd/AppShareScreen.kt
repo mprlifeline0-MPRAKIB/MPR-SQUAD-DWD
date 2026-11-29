@@ -29,7 +29,7 @@ internal fun AppShareScreen(onBack: () -> Unit) {
             val send=Intent(Intent.ACTION_SEND).apply {
                 type="text/plain"
                 putExtra(Intent.EXTRA_SUBJECT,"MPR SQUAD DWD — Daily Work Details")
-                putExtra(Intent.EXTRA_TEXT,"MPR SQUAD DWD app project and APK builds: https://github.com/mprlifeline0-MPRAKIB/MPR-SQUAD-DWD")
+                putExtra(Intent.EXTRA_TEXT,"MPR SQUAD DWD app project and APK builds: https://github.com/mprlifeline0-MPRAKIB/MPR-SQUAD-DWD/releases/latest/download/MPR-SQUAD-DWD.apk")
             }
             context.startActivity(Intent.createChooser(send,"MPR SQUAD DWD শেয়ার করুন"))
         }) { Text("শেয়ার করুন") }
