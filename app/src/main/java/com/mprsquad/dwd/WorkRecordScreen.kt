@@ -158,6 +158,10 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
                         try {
                             val millis = LocalDate.parse(date).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
                             require(place.isNotBlank() && name.isNotBlank())
+                            if (isStock) {
+                                require(stockCategory.isNotBlank() && stockUnit.isNotBlank())
+                                require(money(stockQuantity) > 0)
+                            }
                             if (isContract) {
                                 require(contractCompany.isNotBlank())
                                 require(contractMonth.matches(Regex("\\d{4}-\\d{2}")))
@@ -165,7 +169,7 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
                             val row = WorkRecordEntity(
                                 id = editing ?: 0L, recordDate = millis, location = place.trim(),
                                 recordType = type, title = name.trim(), description = details,
-                                amount = if (isContract) money(salaryAmount) + money(mobileBillAmount) + money(bonusAmount) else money(amount), outboundMode = outboundMode,
+                                amount = when { isContract -> money(salaryAmount) + money(mobileBillAmount) + money(bonusAmount); isStock -> money(stockQuantity) * money(stockUnitPrice); else -> money(amount) }, outboundMode = outboundMode,
                                 outboundFare = if (isBill) money(outboundFare) else 0.0,
                                 returnMode = returnMode, returnFare = if (isBill) money(returnFare) else 0.0,
                                 mealDay = if (isBill) money(mealDay) else 0.0,
