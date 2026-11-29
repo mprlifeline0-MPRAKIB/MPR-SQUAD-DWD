@@ -1,5 +1,9 @@
 package com.mprsquad.dwd
 
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -51,6 +55,32 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
 
     val filteredRows = remember(rows, filterFrom, filterTo) { val start = runCatching { LocalDate.parse(filterFrom).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrDefault(Long.MIN_VALUE); val end = runCatching { LocalDate.parse(filterTo).plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() - 1L }.getOrDefault(Long.MAX_VALUE); rows.filter { it.recordDate in start..end } }
     val periodTotal = filteredRows.sumOf { it.amount + it.outboundFare + it.returnFare + it.mealDay + it.mealNight }
+    val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) runCatching {
+            val pdf = PdfDocument()
+            val paint = Paint().apply { textSize = 11f; isAntiAlias = true }
+            val lines = buildList {
+                add("MPR SQUAD DWD - $title")
+                add("Period: $filterFrom to $filterTo | Entries: ${filteredRows.size}")
+                add("Total BDT: $periodTotal")
+                filteredRows.forEach { row ->
+                    add("${LocalDate.ofInstant(Instant.ofEpochMilli(row.recordDate), ZoneId.systemDefault())} | ${row.location} | ${row.title} | BDT ${row.amount + row.outboundFare + row.returnFare + row.mealDay + row.mealNight}")
+                    if (isBill) {
+                        add("Travel: ${row.outboundMode} ${row.outboundFare}; return: ${row.returnMode} ${row.returnFare}; meals: ${row.mealDay}/${row.mealNight}; people: ${row.peopleCount} ${row.peopleNames}; payer: ${row.payer}; paid: ${row.paid}")
+                    }
+                    if (row.description.isNotBlank()) add("Details: ${row.description}")
+                }
+            }
+            lines.chunked(46).forEachIndexed { index, chunk ->
+                val page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, index + 1).create())
+                var y = 42f
+                chunk.forEach { line -> page.canvas.drawText(line.take(100), 36f, y, paint); y += 16f }
+                pdf.finishPage(page)
+            }
+            ctx.contentResolver.openOutputStream(uri)?.use { pdf.writeTo(it) } ?: error("PDF destination unavailable")
+            pdf.close()
+        }.onFailure { error = "PDF তৈরি করা যায়নি: ${it.message}" }
+    }
     fun clearForm() {
         date = LocalDate.now().toString(); place = ""; name = ""; amount = "0"; details = ""
         outboundMode = ""; outboundFare = "0"; returnMode = ""; returnFare = "0"
@@ -65,6 +95,7 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
             Text(title, color = Color.White, fontSize = 21.sp)
         }
         Text("মোট এন্ট্রি: ${rows.size}", color = Color.Cyan)
+        OutlinedButton(onClick = { pdfLauncher.launch("MPR-DWD-${type}-report.pdf") }, modifier = Modifier.fillMaxWidth()) { Text("তারিখ অনুযায়ী PDF রিপোর্ট") }
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF124A68))) { Column(Modifier.padding(12.dp)) { Text("তারিখভিত্তিক হিসাব", color = Color.White); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { OutlinedTextField(filterFrom, { filterFrom = it }, label = { Text("শুরু YYYY-MM-DD") }, modifier = Modifier.weight(1f), singleLine = true); OutlinedTextField(filterTo, { filterTo = it }, label = { Text("শেষ YYYY-MM-DD") }, modifier = Modifier.weight(1f), singleLine = true) }; Text("নির্বাচিত সময়ের এন্ট্রি: ${filteredRows.size}", color = Color.White); Text("মোট: ৳${"%.2f".format(periodTotal)}", color = Color.Cyan, fontSize = 22.sp); TextButton(onClick = { filterFrom = LocalDate.now().withDayOfMonth(1).toString(); filterTo = LocalDate.now().toString() }) { Text("এই মাস") } } }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
             item {
