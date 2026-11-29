@@ -27,13 +27,15 @@ jobs:
           name: MPR-SQUAD-DWD-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Prepare stable APK filename
+        run: cp app/build/outputs/apk/debug/app-debug.apk MPR-SQUAD-DWD.apk
       - name: Publish latest APK release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: Latest MPR SQUAD DWD APK
           body: Automatically built latest debug APK.
-          files: app/build/outputs/apk/debug/app-debug.apk
+          files: MPR-SQUAD-DWD.apk
           overwrite_files: true
           make_latest: true
         env:
