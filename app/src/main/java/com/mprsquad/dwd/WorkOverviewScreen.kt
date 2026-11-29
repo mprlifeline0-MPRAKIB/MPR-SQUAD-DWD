@@ -32,8 +32,10 @@ internal fun WorkOverviewScreen(title: String, locationMode: Boolean, onBack: ()
     val from = remember(fromText) { runCatching { LocalDate.parse(fromText).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrDefault(0L) }
     val to = remember(toText) { runCatching { LocalDate.parse(toText).plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()-1 }.getOrDefault(Long.MAX_VALUE) }
     val allRows by dao.observeDashboard(from,to).collectAsState(initial = emptyList())
+    val allDuties by dao.observeDuties(from,to).collectAsState(initial = emptyList())
     val filtered = allRows.filter { it.recordDate in from..to && (!locationMode || selectedLocation.isBlank() || it.location == selectedLocation) }
-    val places = allRows.map { it.location }.distinct().sorted()
+    val filteredDuties = allDuties.filter { !locationMode || selectedLocation.isBlank() || it.location == selectedLocation }
+    val places = (allRows.map { it.location } + allDuties.map { it.location }).filter { it.isNotBlank() }.distinct().sorted()
     val total = filtered.sumOf { it.amount + it.outboundFare + it.returnFare + it.mealDay + it.mealNight }
     val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri != null) runCatching {
@@ -43,8 +45,11 @@ internal fun WorkOverviewScreen(title: String, locationMode: Boolean, onBack: ()
             var y = 42f
             page.canvas.drawText("MPR SQUAD DWD - " + title, 36f, y, paint); y += 24f
             page.canvas.drawText("Period: " + fromText + " to " + toText + " | Records: " + filtered.size + " | Total BDT: " + total, 36f, y, paint); y += 28f
-            filtered.take(45).forEach { row ->
-                val line = row.location + " | " + row.title + " | BDT " + (row.amount + row.outboundFare + row.returnFare + row.mealDay + row.mealNight)
+            (filtered.map { row ->
+                LocalDate.ofInstant(Instant.ofEpochMilli(row.recordDate), ZoneId.systemDefault()).toString() + " | " + row.location + " | " + row.recordType + ": " + row.title + " | BDT " + (row.amount + row.outboundFare + row.returnFare + row.mealDay + row.mealNight)
+            } + filteredDuties.map { duty ->
+                LocalDate.ofInstant(Instant.ofEpochMilli(duty.workDate), ZoneId.systemDefault()).toString() + " | " + duty.location + " | " + (if (duty.dutyType == "DAY_OFF") "DAY OFF" else "DUTY " + duty.startTime + "-" + duty.endTime + " (" + duty.durationMinutes + " min)")
+            }).take(45).forEach { line ->
                 page.canvas.drawText(line.take(95), 36f, y, paint); y += 16f
             }
             pdf.finishPage(page)
@@ -73,10 +78,22 @@ internal fun WorkOverviewScreen(title: String, locationMode: Boolean, onBack: ()
             Column(Modifier.padding(14.dp)) {
                 Text("কাজের হিসাবের মোট",color=Color.White)
                 Text("৳${"%.2f".format(total)}",color=Color.Cyan,fontSize=25.sp)
-                Text("মোট রেকর্ড: ${filtered.size}  •  ব্যক্তিগত লেনদেন এখানে অন্তর্ভুক্ত নয়",color=Color.White)
+                Text("বিল/খরচ/কন্ট্রাক্ট/স্টক: ${filtered.size}  •  ডিউটি/ছুটি: ${filteredDuties.size}",color=Color.White)
+                Text("ব্যক্তিগত লেনদেন এখানে অন্তর্ভুক্ত নয়",color=Color.White)
             }
         }
         LazyColumn(Modifier.weight(1f)) {
+            item { Text("ডিউটি ও ছুটির রেকর্ড", color = Color.Cyan, fontSize = 16.sp) }
+            items(filteredDuties,key={"duty-${it.id}"}) { d ->
+                Card(Modifier.fillMaxWidth().padding(vertical=4.dp)) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text("${LocalDate.ofInstant(Instant.ofEpochMilli(d.workDate),ZoneId.systemDefault())} • ${d.location}",color=Color.Cyan)
+                        Text(if (d.dutyType == "DAY_OFF") "ছুটি" else "ডিউটি: ${d.startTime} – ${d.endTime} • ${d.durationMinutes / 60} ঘণ্টা ${d.durationMinutes % 60} মিনিট", color=Color.White)
+                        if (d.description.isNotBlank()) Text(d.description,color=Color.LightGray)
+                    }
+                }
+            }
+            item { Text("কাজের আর্থিক রেকর্ড", color = Color.Cyan, fontSize = 16.sp) }
             items(filtered,key={it.id}) { r ->
                 Card(Modifier.fillMaxWidth().padding(vertical=4.dp)) {
                     Column(Modifier.padding(10.dp)) {
