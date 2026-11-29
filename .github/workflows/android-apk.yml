@@ -28,7 +28,7 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Prepare stable APK filename
-        run: cp app/build/outputs/apk/debug/app-debug.apk Daily Work Details.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk "Daily Work Details.apk"
       - name: Publish latest APK release
         uses: softprops/action-gh-release@v2
         with:
