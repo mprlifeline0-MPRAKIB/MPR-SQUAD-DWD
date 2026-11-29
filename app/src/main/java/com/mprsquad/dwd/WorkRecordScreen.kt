@@ -143,10 +143,14 @@ internal fun WorkRecordScreen(title: String, type: String, onBack: () -> Unit) {
                         try {
                             val millis = LocalDate.parse(date).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
                             require(place.isNotBlank() && name.isNotBlank())
+                            if (isContract) {
+                                require(contractCompany.isNotBlank())
+                                require(contractMonth.matches(Regex("\\d{4}-\\d{2}")))
+                            }
                             val row = WorkRecordEntity(
                                 id = editing ?: 0L, recordDate = millis, location = place.trim(),
                                 recordType = type, title = name.trim(), description = details,
-                                amount = money(amount), outboundMode = outboundMode,
+                                amount = if (isContract) money(salaryAmount) + money(mobileBillAmount) + money(bonusAmount) else money(amount), outboundMode = outboundMode,
                                 outboundFare = if (isBill) money(outboundFare) else 0.0,
                                 returnMode = returnMode, returnFare = if (isBill) money(returnFare) else 0.0,
                                 mealDay = if (isBill) money(mealDay) else 0.0,
