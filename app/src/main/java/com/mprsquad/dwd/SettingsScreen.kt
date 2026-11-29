@@ -1,7 +1,7 @@
 package com.mprsquad.dwd
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
+import android.Manifest\nimport android.content.pm.PackageManager\nimport android.os.Build\nimport androidx.activity.compose.rememberLauncherForActivityResult\nimport androidx.activity.result.contract.ActivityResultContracts\nimport androidx.core.content.ContextCompat\nimport androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,7 +19,7 @@ internal fun SettingsScreen(onBack: () -> Unit) {
     var reminderEnabled by remember { mutableStateOf(prefs.getBoolean("reminder_enabled", false)) }
     var reminderTime by remember { mutableStateOf(prefs.getString("reminder_time", "20:00") ?: "20:00") }
     var darkTheme by remember { mutableStateOf(prefs.getBoolean("dark_theme", true)) }
-    var status by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }\n    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->\n        if (granted) runCatching { scheduleDailyReminder(context, reminderTime); status = "নোটিফিকেশন অনুমোদিত; রিমাইন্ডার চালু।" }\n            .onFailure { status = "সময় HH:mm ফরম্যাটে লিখুন।" }\n        else { reminderEnabled = false; prefs.edit().putBoolean("reminder_enabled", false).apply(); status = "রিমাইন্ডার চালাতে নোটিফিকেশন অনুমতি প্রয়োজন।" }\n    }
     Column(Modifier.fillMaxSize().padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "ফিরে যান", tint = Color.Cyan) }
