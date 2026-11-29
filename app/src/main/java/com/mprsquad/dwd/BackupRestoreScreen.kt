@@ -51,7 +51,7 @@ internal fun BackupRestoreScreen(onBack: () -> Unit) {
                     require(it.moveToFirst() && it.getString(0) == "ok") { "ব্যাকআপ ডেটাবেসে ত্রুটি আছে" }
                 }
                 candidate.rawQuery("PRAGMA user_version", null).use {
-                    require(it.moveToFirst() && it.getInt(0) == 2) { "এই ব্যাকআপের ডেটাবেস সংস্করণ সমর্থিত নয়" }
+                    require(it.moveToFirst() && it.getInt(0) in setOf(2, 3, 4)) { "এই ব্যাকআপের ডেটাবেস সংস্করণ সমর্থিত নয়" }
                 }
                 val tables = mutableSetOf<String>()
                 candidate.rawQuery("SELECT name FROM sqlite_master WHERE type='table'", null).use {
