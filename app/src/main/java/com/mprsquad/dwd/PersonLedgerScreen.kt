@@ -1,5 +1,9 @@
 package com.mprsquad.dwd
 
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,6 +41,31 @@ internal fun PersonLedgerScreen(onBack: () -> Unit) {
  var comments by remember { mutableStateOf("") }
  var received by remember { mutableStateOf(false) }
  var error by remember { mutableStateOf("") }
+ val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+  if (uri != null) runCatching {
+   val pdf = PdfDocument()
+   val paint = Paint().apply { textSize = 11f; isAntiAlias = true }
+   val lines = buildList {
+    add("MPR SQUAD DWD - Personal Ledger")
+    add("Person: ${people.firstOrNull { it.id == selected }?.displayName ?: ""}")
+    add("Received: ${transactions.filter { it.received }.sumOf { it.amount }} BDT")
+    add("Outstanding: ${transactions.filter { !it.received }.sumOf { it.amount }} BDT")
+    add("Transactions: ${transactions.size}")
+    transactions.forEach { t ->
+     add("${LocalDate.ofInstant(java.time.Instant.ofEpochMilli(t.transactionDate), ZoneId.systemDefault())} | BDT ${t.amount} | ${if (t.received) "Received" else "Due"} | ${t.description} ${t.comments}")
+    }
+   }
+   val perPage = 48
+   lines.chunked(perPage).forEachIndexed { index, chunk ->
+    val page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, index + 1).create())
+    var y = 42f
+    chunk.forEach { line -> page.canvas.drawText(line.take(100), 36f, y, paint); y += 16f }
+    pdf.finishPage(page)
+   }
+   ctx.contentResolver.openOutputStream(uri)?.use { pdf.writeTo(it) } ?: error("PDF destination unavailable")
+   pdf.close()
+  }.onFailure { error = "PDF তৈরি করা যায়নি: ${it.message}" }
+ }
  Column(Modifier.fillMaxSize().padding(14.dp)) {
   Row(verticalAlignment = Alignment.CenterVertically) {
    IconButton(onClick = { if (selected != null) selected = null else onBack() }) { Icon(Icons.Default.ArrowBack, "ফিরে যান") }
@@ -81,6 +110,7 @@ internal fun PersonLedgerScreen(onBack: () -> Unit) {
    val outstanding = transactions.filter { !it.received }.sumOf { it.amount }
    val receivedTotal = transactions.filter { it.received }.sumOf { it.amount }
    Text("গ্রহণ: ৳$receivedTotal   •   পাওনা: ৳$outstanding", color = Color.Cyan)
+   OutlinedButton(onClick = { pdfLauncher.launch("MPR-Personal-Ledger.pdf") }, modifier = Modifier.fillMaxWidth()) { Text("ব্যক্তিগত হিসাবের PDF") }
    Text("ব্যক্তিগত হিসাব — ড্যাশবোর্ডের কাজের মোটে অন্তর্ভুক্ত নয়", color = Color.LightGray)
    LazyColumn(Modifier.weight(1f)) {
     items(transactions, key = { it.id }) { t ->
