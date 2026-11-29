@@ -65,7 +65,12 @@ data class WorkRecordEntity(
     val peopleCount: Int = 0,
     val peopleNames: String = "",
     val payer: String = "",
-    val paid: Boolean = false
+    val paid: Boolean = false,
+    val contractCompany: String = "",
+    val contractMonth: String = "",
+    val salaryAmount: Double = 0.0,
+    val mobileBillAmount: Double = 0.0,
+    val bonusAmount: Double = 0.0
 )
 
 @Entity(tableName = "people", indices = [Index("displayName")])
@@ -172,7 +177,7 @@ interface DwdDao {
 
 @Database(
     entities = [DutyEntity::class, WorkRecordEntity::class, PersonEntity::class, PersonTransactionEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class DwdDatabase : RoomDatabase() {
@@ -185,6 +190,16 @@ abstract class DwdDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE work_records ADD COLUMN contractCompany TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE work_records ADD COLUMN contractMonth TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE work_records ADD COLUMN salaryAmount REAL NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE work_records ADD COLUMN mobileBillAmount REAL NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE work_records ADD COLUMN bonusAmount REAL NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile private var INSTANCE: DwdDatabase? = null
 
         fun get(context: Context): DwdDatabase =
@@ -193,7 +208,7 @@ abstract class DwdDatabase : RoomDatabase() {
                     context.applicationContext,
                     DwdDatabase::class.java,
                     "mpr_squad_dwd.db"
-                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
             }
 
         fun closeForRestore() = synchronized(this) {
