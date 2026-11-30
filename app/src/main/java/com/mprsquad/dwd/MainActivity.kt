@@ -1,11 +1,16 @@
 package com.mprsquad.dwd
 
 import android.app.Activity
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import java.io.File
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -111,23 +116,33 @@ private fun DwdApp(onExit: () -> Unit) {
                     HorizontalDivider(color = Cyan.copy(alpha = .6f))
                     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                         Spacer(Modifier.height(14.dp))
-                        // Brand panel reserved for the supplied portrait and finished DWD artwork.
-                        Card(
-                            modifier = Modifier.fillMaxWidth().height(190.dp),
-                            shape = RoundedCornerShape(22.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF101D32)),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Cyan.copy(alpha = .8f))
-                        ) {
-                            Box(Modifier.fillMaxSize().background(
-                                Brush.horizontalGradient(listOf(Color(0xFF071426), Color(0xFF123F59), Color(0xFF24143C)))
-                            ).padding(16.dp), contentAlignment = Alignment.Center) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("MPR SQUAD™", color = Color(0xFFFFD98A), fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                                    Text("DWD", color = Cyan, fontSize = 58.sp, fontWeight = FontWeight.Black)
-                                    Text("Daily Work Details", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                    Text("unmatched in every spot", color = Color(0xFFFFD98A), fontSize = 12.sp)
-                                    Spacer(Modifier.height(8.dp))
-                                    Text("MD RAKIBUL ISLAM RAKIB  •  Founder & Lead Developer", color = Color.White, fontSize = 10.sp)
+                        // Banner uses the original uploaded 1536:576 ratio; no forced full-screen enlargement.
+                        val bannerFile = File(appContext.filesDir, "brand_banner.img")
+                        val bannerBitmap = remember(bannerFile.exists(), bannerFile.lastModified()) {
+                            if (bannerFile.exists()) BitmapFactory.decodeFile(bannerFile.absolutePath)?.asImageBitmap() else null
+                        }
+                        if (bannerBitmap != null) {
+                            Image(
+                                bitmap = bannerBitmap,
+                                contentDescription = "MPR SQUAD Daily Work Details banner",
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1536f / 576f),
+                                contentScale = ContentScale.FillBounds
+                            )
+                        } else {
+                            Card(
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1536f / 576f),
+                                shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF101D32)),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFD36B))
+                            ) {
+                                Box(Modifier.fillMaxSize().background(
+                                    Brush.horizontalGradient(listOf(Color(0xFF071426), Color(0xFF123F59), Color(0xFF24143C)))
+                                ), contentAlignment = Alignment.Center) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("MPR SQUAD™", color = Color(0xFFFFD98A), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                        Text("DWD • Daily Work Details", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                                        Text("ব্যানার সেট করতে মেনু → সেটিংস ও অন্যান্য → ব্র্যান্ড ছবি সেটআপ", color = Color(0xFFFFD98A), fontSize = 9.sp)
+                                    }
                                 }
                             }
                         }
