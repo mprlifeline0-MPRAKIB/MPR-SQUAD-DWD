@@ -421,7 +421,19 @@ private fun AboutInfo(onBack: () -> Unit) {
                 Modifier.fillMaxWidth().padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
+                val developerPhoto = File(LocalContext.current.filesDir, "brand_profile.img")
+                val developerBitmap = remember(developerPhoto.exists(), developerPhoto.lastModified()) {
+                    if (developerPhoto.exists()) BitmapFactory.decodeFile(developerPhoto.absolutePath)?.asImageBitmap() else null
+                }
+                if (developerBitmap != null) {
+                    Image(
+                        bitmap = developerBitmap,
+                        contentDescription = "Developer profile photo",
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 210.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                } else {
+                    Box(
                     Modifier.size(104.dp).background(
                         Brush.linearGradient(listOf(Color(0xFF147DA7), Color(0xFF17264B))),
                         RoundedCornerShape(52.dp)
@@ -429,6 +441,7 @@ private fun AboutInfo(onBack: () -> Unit) {
                     contentAlignment = Alignment.Center
                 ) {
                     Text("DWD", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
                 Text("MD RAKIBUL ISLAM RAKIB", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
