@@ -39,12 +39,9 @@ jobs:
           body: Automatically built latest debug APK.
           overwrite_files: true
           make_latest: true
+          files: "Daily Work Details.apk"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Upload APK with exact release filename
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload latest "Daily Work Details.apk" --clobber
       - name: Remove previous APK asset names
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
