@@ -184,7 +184,9 @@ private fun DwdApp(onExit: () -> Unit) {
                 SettingsScreen(onBack = { page = null }, onThemeChange = { darkTheme = it })
             } else if (page == "সার্চ") {
                 SearchScreen(onBack = { page = null })
-            } else if (page == "ব্র্যান্ড ছবি সেটআপ") {\n                BrandImageSetupScreen(onBack = { page = null })\n            } else if (page == "অ্যাপ তথ্য / ডেভেলপার") {
+            } else if (page == "ব্র্যান্ড ছবি সেটআপ") {
+                BrandImageSetupScreen(onBack = { page = null })
+            } else if (page == "অ্যাপ তথ্য / ডেভেলপার") {
                 AboutInfo(onBack = { page = null })
             } else if (page == "ডিউটি ও ছুটির হিসাব") {
                 DutyScreen(onBack = { page = null })
